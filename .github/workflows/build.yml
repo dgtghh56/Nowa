@@ -24,7 +24,18 @@ jobs:
 
       - name: Build APK
         run: |
-          unzip -o *.zip -d project
+          # If two version zips are present (new one uploaded, old one not
+          # deleted yet), build only the newest version instead of failing.
+          zip_file=$(python3 -c '
+          import glob,re
+          def ver(name):
+              t=name.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٫","0123456789."))
+              m=re.findall(r"\d+(?:\.\d+)*",t)
+              return tuple(int(x) for x in m[-1].split(".")) if m else (0,)
+          print(max(glob.glob("*.zip"),key=ver))
+          ')
+          echo "Building from: $zip_file"
+          unzip -o "$zip_file" -d project
           cd project
           bash build.sh
 
